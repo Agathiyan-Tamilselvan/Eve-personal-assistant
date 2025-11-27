@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eve - AI Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Raleway:wght@300;400;500;600&family=Great+Vibes&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* Main content area */
+.app-content {
+    display: flex;
+    flex-wrap: wrap; /* Allow wrapping */
+    gap: 25px;
+}
+
+/* Sidebar - command interface */
+.command-sidebar {
+    flex: 1 1 350px; /* Allow it to grow and shrink */
+    max-width: 350px; /* Set a max width */
+}
+
+/* Chat container */
+.chat-container {
+    flex: 1 1 0; /* Allow it to grow and shrink */
+    min-width: 300px; /* Set a min width */
+}
+
+/* Action grid */
+.action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); /* Responsive grid */
+    gap: 12px;
+}
+
+/* Responsive design */
+@media (max-width: 1024px) {
+    .app-content {
+        flex-direction: column; /* Stack elements vertically */
+    }
+    
+    .command-sidebar {
+        width: 100%; /* Full width on smaller screens */
+        height: auto; /* Allow height to adjust */
+        margin-bottom: 20px;
+    }
+    
+    .chat-container {
+        height: auto; /* Allow height to adjust */
+        min-height: 60vh; /* Maintain a minimum height */
+    }
+}
+
+@media (max-width: 768px) {
+    .app-header {
+        flex-direction: column; /* Stack header elements */
+        text-align: center;
+        gap: 15px;
+    }
+    
+    .app-nav {
+        flex-wrap: wrap; /* Allow navigation items to wrap */
+        justify-content: center;
+    }
+    
+    .action-grid {
+        grid-template-columns: 1fr; /* Single column on small screens */
+    }
+    
+    .message-content {
+        max-width: 90%; /* Allow messages to take more width */
+    }
+    
+    .command-actions {
+        flex-direction: column; /* Stack command buttons */
+    }
+    
+    .command-button {
+        width: 100%; /* Full width buttons */
+    }
+}
+
+
+        :root {
+            --primary: #00bcd4;
+            --primary-dark: #008ba3;
+            --primary-light: #62efff;
+            --secondary: #ff4081;
+            --tertiary: #9c27b0;
+            --dark: #121212;
+            --darker: #0a0a0a;
+            --light: #f5f5f7;
+            --gray: #303030;
+            --light-gray: #424242;
+            --success: #4caf50;
+            --warning: #ff9800;
+            --danger: #f44336;
+            --glass: rgba(255, 255, 255, 0.05);
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.2);
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --border-radius-sm: 8px;
+            --border-radius-md: 12px;
+            --border-radius-lg: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--darker), var(--dark));
+            color: var(--light);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Particle background */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Main app container */
+        .app-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 1;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header area */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .app-title {
+            display: flex;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: 'Great Vibes', cursive;
+            font-size: 2.75rem;
+            color: var(--primary);
+            text-shadow: 0 0 15px rgba(0, 188, 212, 0.5);
+            display: flex;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .logo:hover {
+            text-shadow: 0 0 20px rgba(0, 188, 212, 0.8);
+        }
+
+        .logo-icon {
+            display: inline-flex;
+            margin-right: 12px;
+            font-size: 2rem;
+            animation: pulse 2s infinite;
+        }
+
+        /* Navigation */
+        .app-nav {
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-link {
+            color: var(--light-gray);
+            text-decoration: none;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: var(--transition);
+            position: relative;
+            padding: 5px 0;
+        }
+
+        .nav-link:hover {
+            color: var(--light);
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--primary);
+            transition: var(--transition);
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        /* Main content area */
+        .app-content {
+            display: flex;
+            flex: 1;
+            gap: 25px;
+        }
+
+        /* Sidebar - command interface */
+        .command-sidebar {
+            width: 350px;
+            background: var(--glass);
+            border-radius: var(--border-radius-lg);
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            height: calc(100vh - 130px);
+            position: sticky;
+            top: 20px;
+        }
+
+        .command-sidebar:hover {
+            box-shadow: var(--shadow-lg), 0 0 30px rgba(0, 188, 212, 0.2);
+        }
+
+        .greeting-card {
+            background: linear-gradient(135deg, rgba(0, 188, 212, 0.1), rgba(9, 9, 121, 0.1));
+            border-radius: var(--border-radius-md);
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(0, 188, 212, 0.2);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .greeting-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .greeting-icon {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-right: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .greeting-text {
+            font-size: 1.1rem;
+            line-height: 1.4;
+        }
+
+        .greeting-subtext {
+            font-size: 0.9rem;
+            color: var(--light-gray);
+            margin-top: 5px;
+        }
+
+        /* Command input */
+        .command-input-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        #commandInput {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--light);
+            transition: var(--transition);
+            outline: none;
+            font-family: 'Poppins', sans-serif;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        #commandInput:focus {
+            border-color: var(--primary);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2), 0 0 0 3px rgba(0, 188, 212, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .command-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .command-button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex: 1;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .command-button:hover {
+            background: var(--primary-light);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .command-button.secondary {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .command-button.secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .command-button i {
+            font-size: 1rem;
+        }
+
+        /* Quick actions */
+        .quick-actions-title {
+            font-size: 0.9rem;
+            color: var(--primary-light);
+            margin: 25px 0 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quick-actions-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .action-card {
+            background: rgba(0, 188, 212, 0.08);
+            border-radius: var(--border-radius-sm);
+            padding: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            border: 1px solid rgba(0, 188, 212, 0.05);
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .action-card:nth-child(odd) {
+            animation-delay: 0.1s;
+        }
+
+        .action-card:nth-child(even) {
+            animation-delay: 0.2s;
+        }
+
+        .action-card:hover {
+            background: rgba(0, 188, 212, 0.2);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .action-icon {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 188, 212, 0.2);
+            transition: var(--transition);
+        }
+
+        .action-card:hover .action-icon {
+            background: rgba(0, 188, 212, 0.3);
+            transform: scale(1.1);
+        }
+
+        .action-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .action-desc {
+            font-size: 0.75rem;
+            color: var(--light-gray);
+        }
+
+        /* Main chat area */
+        .chat-container {
+            flex: 1;
+            background: var(--glass);
+            border-radius: var(--border-radius-lg);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: var(--transition);
+            height: calc(100vh - 130px);
+            overflow: hidden;
+        }
+
+        .chat-container:hover {
+            box-shadow: var(--shadow-lg), 0 0 30px rgba(0, 188, 212, 0.2);
+        }
+
+        /* Conversation area */
+        .conversation {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 15px;
+            margin-bottom: 20px;
+            scroll-behavior: smooth;
+        }
+
+        /* Custom scrollbar */
+        .conversation::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .conversation::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+        }
+
+        .conversation::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .conversation::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-light);
+        }
+
+        /* Messages */
+        .message {
+            margin-bottom: 15px;
+            animation: fadeInUp 0.3s ease-out;
+            position: relative;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .assistant-message {
+            display: flex;
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: var(--border-radius-md);
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .user-message .message-content {
+            background: linear-gradient(135deg, var(--primary), var(--tertiary));
+            color: white;
+            border-radius: 18px 4px 18px 18px;
+        }
+
+        .assistant-message .message-content {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px 18px 18px 18px;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            color: var(--light-gray);
+            margin-top: 4px;
+            text-align: right;
+        }
+
+        .assistant-message .message-time {
+            text-align: left;
+        }
+
+        .message-name {
+            position: absolute;
+            top: -16px;
+            left: 0;
+            font-size: 0.7rem;
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 15px;
+            border-radius: 20px;
+            width: fit-content;
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .typing-dots {
+            display: flex;
+            margin-right: 10px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--primary);
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typing 1.4s infinite both;
+        }
+
+        .typing-dot:nth-child(1) {
+            animation-delay: 0s;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+
+        /* Chat input */
+        .chat-input-container {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            position: relative;
+        }
+
+        #chatInput {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--light);
+            transition: var(--transition);
+            outline: none;
+            font-family: 'Poppins', sans-serif;
+            resize: none;
+            min-height: 50px;
+            max-height: 150px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        #chatInput:focus {
+            border-color: var(--primary);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2), 0 0 0 3px rgba(0, 188, 212, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .send-button {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow-sm);
+            flex-shrink: 0;
+        }
+
+        .send-button:hover {
+            background: linear-gradient(135deg, var(--primary-light), var(--primary));
+            transform: scale(1.05);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* Status area */
+        .status-area {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.8rem;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--success);
+            position: relative;
+        }
+
+        .status-indicator.connected {
+            animation: pulse 2s infinite;
+        }
+
+        .status-text {
+            color: var(--light-gray);
+        }
+
+        /* Utility classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .animate-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        .animate-bounce {
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* Footer */
+        .app-footer {
+            text-align: center;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: var(--light-gray);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Responsive design */
+        @media (max-width: 1024px) {
+            .app-content {
+                flex-direction: column;
+            }
+            
+            .command-sidebar {
+                width: 100%;
+                height: auto;
+                margin-bottom: 20px;
+            }
+            
+            .chat-container {
+                height: auto;
+                min-height: 60vh;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-header {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            
+            .app-nav {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .action-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .greeting-header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .greeting-icon {
+                margin: 0 auto 10px;
+            }
+            
+            .message-content {
+                max-width: 90%;
+            }
+            
+            .command-actions {
+                flex-direction: column;
+            }
+            
+            .command-button {
+                width: 100%;
+            }
+        }
+
+        /* Special animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes glow {
+            0% { box-shadow: 0 0 5px rgba(0, 188, 212, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(0, 188, 212, 0.8); }
+            100% { box-shadow: 0 0 5px rgba(0, 188, 212, 0.5); }
+        }
+
+        /* Eve visualization */
+        .eve-visualization {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 100px;
+            height: 100px;
+            z-index: 10;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .eve-visualization:hover {
+            transform: scale(1.1);
+        }
+
+        .eve-circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(0, 188, 212, 0.3), rgba(0, 188, 212, 0.1));
+            border: 2px solid rgba(0, 188, 212, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0, 188, 212, 0.3);
+            animation: float 5s ease-in-out infinite;
+        }
+
+        .eve-circle::before {
+            content: '';
+            position: absolute;
+            inset: -10px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 188, 212, 0.2);
+            animation: pulse 5s infinite;
+        }
+
+        .eve-circle::after {
+            content: '';
+            position: absolute;
+            inset: -20px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 188, 212, 0.1);
+            animation: pulse 7s infinite;
+            animation-delay: 1s;
+        }
+
+        .eve-icon {
+            font-size: 2.5rem;
+            color: var(--primary);
+            text-shadow: 0 0 10px rgba(0, 188, 212, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        /* Visualization listening state */
+        .eve-visualization.listening .eve-circle {
+            border-color: var(--secondary);
+            box-shadow: 0 0 30px rgba(255, 64, 129, 0.5);
+            animation: pulse 1s infinite;
+        }
+
+        .eve-visualization.listening .eve-icon {
+            color: var(--secondary);
+            text-shadow: 0 0 10px rgba(255, 64, 129, 0.5);
+        }
+
+        /* Settings panel */
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: var(--dark);
+            z-index: 100;
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.3);
+            transition: var(--transition);
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .settings-panel.open {
+            right: 0;
+        }
+
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .settings-title {
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--primary);
+        }
+
+        .close-settings {
+            background: none;
+            border: none;
+            color: var(--light-gray);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .close-settings:hover {
+            color: var(--light);
+            transform: rotate(90deg);
+        }
+
+        .settings-group {
+            margin-bottom: 25px;
+        }
+
+        .settings-group-title {
+            font-size: 1rem;
+            color: var(--primary-light);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .settings-group-title i {
+            font-size: 1.2rem;
+        }
+
+        .settings-item {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .settings-label {
+            font-size: 0.9rem;
+            color: var(--light);
+            margin-right: 15px;
+        }
+
+        /* Dark mode toggle */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--light-gray);
+            transition: var(--transition);
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: var(--transition);
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        /* Themes */
+        .theme-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .theme-option {
+            width: 100%;
+            height: 60px;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            border: 2px solid transparent;
+            position: relative;
+        }
+
+        .theme-option:hover {
+            transform: scale(1.05);
+        }
+
+        .theme-option.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.3);
+        }
+
+        .theme-1 {
+            background: linear-gradient(135deg, #1a1a1a, #0d0d0d);
+        }
+
+        .theme-2 {
+            background: linear-gradient(135deg, #121212, #2d2d2d);
+        }
+
+        .theme-3 {
+            background: linear-gradient(135deg, #001f3f, #003366);
+        }
+
+        .theme-4 {
+            background: linear-gradient(135deg, #1a3a1a, #0a290a);
+        }
+
+        .theme-5 {
+            background: linear-gradient(135deg, #3a1a3a, #290a29);
+        }
+
+        .theme-6 {
+            background: linear-gradient(135deg, #3f1a1a, #290a0a);
+        }
+                /* Add this at the end of your <style> section */
+        
+        /* Extra mobile responsiveness */
+        @media (max-width: 600px) {
+            .app-container {
+                padding: 8px;
+            }
+            .app-header {
+                flex-direction: column;
+                padding: 10px 0;
+                margin-bottom: 10px;
+            }
+            .app-title .logo {
+                font-size: 2rem;
+            }
+            .app-content {
+                flex-direction: column;
+                gap: 12px;
+            }
+            .command-sidebar,
+            .chat-container {
+                width: 100%;
+                max-width: 100%;
+                min-width: unset;
+                padding: 12px;
+                height: auto;
+                border-radius: 12px;
+            }
+            .action-grid {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            .eve-visualization {
+                width: 70px;
+                height: 70px;
+                bottom: 10px;
+                right: 10px;
+            }
+            .settings-panel {
+                width: 100vw;
+                right: -100vw;
+                padding: 15px;
+            }
+            .settings-panel.open {
+                right: 0;
+            }
+        }
+                /* ...existing code... */
+        
+        /* ...existing code... */
+
+/* Extra small screen fix for quick actions */
+@media (max-width: 400px) {
+    .action-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+    .action-card {
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px;
+        font-size: 0.85rem;
+    }
+    .action-title, .action-desc {
+        word-break: break-word;
+    }
+}
+/* ...existing code... */
+    </style>
+</head>
+<body>
+    <!-- Particle background -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Main app container -->
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="app-title">
+                <div class="logo">
+                    <span class="logo-icon"><i class="fas fa-sparkles"></i></span>
+                    Eve
+                </div>
+            </div>
+            <nav class="app-nav">
+                <a href="#" class="nav-link">Home</a>
+                <a href="#" class="nav-link">Features</a>
+                <a href="#" class="nav-link">Commands</a>
+                <a href="#" class="nav-link"><i class="fas fa-cog"></i> Settings</a>
+            </nav>
+        </header>
+
+        <!-- Main content -->
+        <main class="app-content">
+            <!-- Command sidebar -->
+            <aside class="command-sidebar">
+                <div class="greeting-card">
+                    <div class="greeting-header">
+                        <div class="greeting-icon">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div>
+                            <h3 class="greeting-text">Hello, I'm Eve</h3>
+                            <p class="greeting-subtext">Your intelligent virtual assistant</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Command input -->
+                <div class="command-input-container">
+                    <input type="text" id="commandInput" placeholder="Ask me anything...">
+                    <div class="command-actions">
+                        <button class="command-button" id="sendCommand">
+                            <i class="fas fa-paper-plane"></i> Send
+                        </button>
+                        <button class="command-button secondary" id="listenButton">
+                            <i class="fas fa-microphone"></i> Listen
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick actions -->
+                <h4 class="quick-actions-title">
+                    <i class="fas fa-bolt"></i> Quick Actions
+                </h4>
+                <div class="action-grid">
+                    <div class="action-card">
+                        <div class="action-icon"><i class="fas fa-clock"></i></div>
+                        <div class="action-title">Current Time</div>
+                        <div class="action-desc">What time is it?</div>
+                    </div>
+                    <div class="action-card">
+                        <div class="action-icon"><i class="fas fa-calendar"></i></div>
+                        <div class="action-title">Calendar</div>
+                        <div class="action-desc">View schedule</div>
+                    </div>
+                    <div class="action-card">
+                        <div class="action-icon"><i class="fas fa-music"></i></div>
+                        <div class="action-title">Music</div>
+                        <div class="action-desc">Play a song</div>
+                    </div>
+                    <div class="action-card">
+                        <div class="action-icon"><i class="fas fa-newspaper"></i></div>
+                        <div class="action-title">News</div>
+                        <div class="action-desc">Latest headlines</div>
+                    </div>
+                    <div class="action-card">
+                        <div class="action-icon"><i class="fas fa-lightbulb"></i></div>
+                        <div class="action-title">Joke</div>
+                        <div class="action-desc">Tell me a joke</div>
+                    </div>
+                    <div class="action-card">
+                        <div class="action-icon"><i class="fas fa-question-circle"></i></div>
+                        <div class="action-title">Help</div>
+                        <div class="action-desc">Need guidance?</div>
+                    </div>
+                </div>
+
+                <!-- Status info -->
+                <div class="status-area">
+                    <div class="connection-status">
+                        <div class="status-indicator connected"></div>
+                        <span class="status-text">Connected</span>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Chat container -->
+            <section class="chat-container">
+                <div class="conversation" id="conversation">
+                    <!-- Conversation messages will be added here dynamically -->
+                </div>
+
+                <div class="chat-input-container">
+                    <textarea id="chatInput" placeholder="Type your message here..."></textarea>
+                    <button class="send-button" id="sendMessage">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Floating Eve visualization -->
+        <div class="eve-visualization" id="eveVisual">
+            <div class="eve-circle">
+                <i class="fas fa-robot eve-icon"></i>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Eve AI Assistant &copy; 2023 | Powered by AI Technology</p>
+        </footer>
+
+        <!-- Settings panel (hidden by default) -->
+        <div class="settings-panel" id="settingsPanel">
+            <div class="settings-header">
+                <h2 class="settings-title">Settings</h2>
+                <button class="close-settings" id="closeSettings">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="settings-group">
+                <h3 class="settings-group-title"><i class="fas fa-palette"></i> Appearance</h3>
+                
+                <div class="settings-item">
+                    <span class="settings-label">Dark Mode</span>
+                    <label class="switch">
+                        <input type="checkbox" id="darkModeToggle" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="settings-item">
+                    <span class="settings-label">Theme</span>
+                    <div class="theme-selector">
+                        <div class="theme-option theme-1"></div>
+                        <div class="theme-option theme-2"></div>
+                        <div class="theme-option theme-3"></div>
+                        <div class="theme-option theme-4"></div>
+                        <div class="theme-option theme-5"></div>
+                        <div class="theme-option theme-6"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <h3 class="settings-group-title"><i class="fas fa-volume-up"></i> Audio Settings</h3>
+                
+                <div class="settings-item">
+                    <span class="settings-label">Voice Volume</span>
+                    <input type="range" id="voiceVolume" min="0" max="100" value="80">
+                </div>
+
+                <div class="settings-item">
+                    <span class="settings-label">Voice Speed</span>
+                    <input type="range" id="voiceSpeed" min="0.5" max="2" step="0.1" value="1">
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <h3 class="settings-group-title"><i class="fas fa-cog"></i> Preferences</h3>
+                
+                <div class="settings-item">
+                    <span class="settings-label">Enable Animations</span>
+                    <label class="switch">
+                        <input type="checkbox" id="animationsToggle" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialization
+        document.addEventListener('DOMContentLoaded', function() {
+            initParticles();
+            setupEventListeners();
+            addWelcomeMessage();
+            updateVisualization();
+        });
+
+        // Particle background
+        function initParticles() {
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const particleCount = window.innerWidth < 768 ? 50 : 100;
+
+            // Particle class
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 2 + 1;
+                    this.speedX = Math.random() * 1 - 0.5;
+                    this.speedY = Math.random() * 1 - 0.5;
+                    this.color = `rgba(0, 188, 212, ${Math.random() * 0.5 + 0.1})`;
+                }
+
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+
+                    if (this.x > canvas.width || this.x < 0) this.speedX *= -1;
+                    if (this.y > canvas.height || this.y < 0) this.speedY *= -1;
+                }
+
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                }
+            }
+
+            // Create particles
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+
+            // Animation loop
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw();
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+
+            // Handle resize
+            window.addEventListener('resize', function() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        }
+
+        // Event listeners
+        function setupEventListeners() {
+            // Command input
+            const commandInput = document.getElementById('commandInput');
+            const sendCommandBtn = document.getElementById('sendCommand');
+            const listenButton = document.getElementById('listenButton');
+
+            sendCommandBtn.addEventListener('click', function() {
+                if (commandInput.value.trim() !== '') {
+                    processCommand(commandInput.value);
+                    commandInput.value = '';
+                }
+            });
+
+            listenButton.addEventListener('click', toggleSpeechRecognition);
+
+            commandInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && commandInput.value.trim() !== '') {
+                    processCommand(commandInput.value);
+                    commandInput.value = '';
+                }
+            });
+
+            // Chat input
+            const chatInput = document.getElementById('chatInput');
+            const sendMessageBtn = document.getElementById('sendMessage');
+
+            sendMessageBtn.addEventListener('click', function() {
+                if (chatInput.value.trim() !== '') {
+                    sendMessage(chatInput.value);
+                    chatInput.value = '';
+                }
+            });
+
+            chatInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey && chatInput.value.trim() !== '') {
+                    e.preventDefault();
+                    sendMessage(chatInput.value);
+                    chatInput.value = '';
+                }
+            });
+
+            // Quick action cards
+            const actionCards = document.querySelectorAll('.action-card');
+            actionCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const action = this.querySelector('.action-title').textContent;
+                    processQuickAction(action);
+                });
+            });
+
+            // Settings navigation
+            document.querySelector('.nav-link:nth-child(4)').addEventListener('click', function(e) {
+                e.preventDefault();
+                document.getElementById('settingsPanel').classList.add('open');
+            });
+
+            document.getElementById('closeSettings').addEventListener('click', function() {
+                document.getElementById('settingsPanel').classList.remove('open');
+            });
+
+            // Eve visualization click
+            document.getElementById('eveVisual').addEventListener('click', function() {
+                toggleSpeechRecognition();
+            });
+        }
+
+        // Speech recognition
+        const synth = window.speechSynthesis;
+        const recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognizer = new recognition();
+        recognizer.continuous = false;
+        recognizer.interimResults = false;
+        let isListening = false;
+
+        function toggleSpeechRecognition() {
+            const eveVis = document.getElementById('eveVisual');
+            const listenBtn = document.getElementById('listenButton');
+
+            if (!isListening) {
+                recognizer.start();
+                eveVis.classList.add('listening');
+                listenBtn.classList.add('listening');
+                addMessage('Eve', "I'm listening...", 'assistant');
+                showTypingIndicator();
+                setTimeout(hideTypingIndicator, 1000);
+                isListening = true;
+            } else {
+                recognizer.stop();
+                eveVis.classList.remove('listening');
+                listenBtn.classList.remove('listening');
+                isListening = false;
+            }
+        }
+
+        recognizer.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            addMessage('You', transcript, 'user');
+            processCommand(transcript);
+            isListening = false;
+            document.getElementById('eveVisual').classList.remove('listening');
+            document.getElementById('listenButton').classList.remove('listening');
+        };
+
+        recognizer.onerror = function(event) {
+            console.error('Speech recognition error:', event.error);
+            isListening = false;
+            document.getElementById('eveVisual').classList.remove('listening');
+            document.getElementById('listenButton').classList.remove('listening');
+            addMessage('Eve', "I couldn't hear you. Could you try again?", 'assistant');
+        };
+
+        // Command processing
+        function processCommand(command) {
+            addMessage('You', command, 'user');
+            showTypingIndicator();
+
+            // Simulate AI processing delay
+            setTimeout(() => {
+                hideTypingIndicator();
+                const response = generateResponse(command);
+                addMessage('Eve', response, 'assistant');
+
+                // Special command handling
+                if (command.toLowerCase().includes('time')) {
+                    showTimeResponse();
+                } else if (command.toLowerCase().includes('joke')) {
+                    tellJoke();
+                }
+            }, 1000 + Math.random() * 2000);
+        }
+
+        function processQuickAction(action) {
+            let command = '';
+            switch (action) {
+                case 'Current Time':
+                    command = 'What time is it?';
+                    break;
+                case 'Calendar':
+                    command = 'Show my calendar';
+                    break;
+                case 'Music':
+                    command = 'Play some music';
+                    break;
+                case 'News':
+                    command = 'What are today\'s news headlines?';
+                    break;
+                case 'Joke':
+                    command = 'Tell me a joke';
+                    break;
+                case 'Help':
+                    command = 'What can you do?';
+                    break;
+                default:
+                    command = action;
+            }
+
+            document.getElementById('commandInput').value = command;
+            processCommand(command);
+        }
+
+        function generateResponse(command) {
+            const lowerCommand = command.toLowerCase();
+            
+            if (lowerCommand.includes('hello') || lowerCommand.includes('hi')) {
+                return "Hello there! How can I assist you today?";
+            } else if (lowerCommand.includes('time')) {
+                return `The current time is ${new Date().toLocaleTimeString()}.`;
+            } else if (lowerCommand.includes('date')) {
+                return `Today is ${new Date().toLocaleDateString()}.`;
+            } else if (lowerCommand.includes('joke')) {
+                return "Why did the JavaScript developer quit his job? He didn't get arrays!";
+            } else if (lowerCommand.includes('help') || lowerCommand.includes('what can you do')) {
+                return "I can help with time, dates, jokes, and more! Try asking me about the weather, news, or to play music.";
+            } else if (lowerCommand.includes('weather')) {
+                return "I'm sorry, I don't have access to weather information right now.";
+            } else if (lowerCommand.includes('music') || lowerCommand.includes('song')) {
+                return "I can't play music directly, but I can suggest some great songs! Try: 'Bohemian Rhapsody' by Queen or 'Blinding Lights' by The Weeknd.";
+            } else if (lowerCommand.includes('news')) {
+                return "Here are some news categories you might be interested in: Technology, Sports, Entertainment, Politics.";
+            } else {
+                return "I'm not sure I understand. Could you rephrase that?";
+            }
+        }
+
+        // Message handling
+        function addMessage(sender, text, type) {
+            const conversation = document.getElementById('conversation');
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}-message`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = text;
+            
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = timeString;
+
+            if (type === 'assistant') {
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'message-name';
+                nameDiv.textContent = sender;
+                messageDiv.appendChild(nameDiv);
+            }
+
+            messageDiv.appendChild(contentDiv);
+            messageDiv.appendChild(timeDiv);
+            conversation.prepend(messageDiv);
+
+            // Scroll to latest message
+            conversation.scrollTop = 0;
+        }
+
+        function sendMessage(text) {
+            addMessage('You', text, 'user');
+            showTypingIndicator();
+
+            setTimeout(() => {
+                hideTypingIndicator();
+                const response = generateResponse(text);
+                addMessage('Eve', response, 'assistant');
+
+                // Speak the response if it's not listening (to avoid echo)
+                if (!isListening) {
+                    speakResponse(response);
+                }
+            }, 1000 + Math.random() * 2000);
+        }
+
+        function showTypingIndicator() {
+            const conversation = document.getElementById('conversation');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message assistant-message';
+            
+            const typingContent = document.createElement('div');
+            typingContent.className = 'typing-indicator';
+            
+            const dots = document.createElement('div');
+            dots.className = 'typing-dots';
+            dots.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+            
+            const text = document.createElement('span');
+            text.textContent = 'Eve is typing...';
+            
+            typingContent.appendChild(dots);
+            typingContent.appendChild(text);
+            typingDiv.appendChild(typingContent);
+            
+                conversation.insertBefore(typingDiv, conversation.firstChild);
+                
+                // Automatically scroll to show the typing indicator
+                conversation.scrollTop = 0;
+            }
